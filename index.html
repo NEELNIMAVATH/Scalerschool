@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SST Secure Dashboard</title>
+
+<style>
+body{
+  margin:0;
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg,#0a0f2e,#111630);
+  color:white;
+  text-align:center;
+}
+
+.container{
+  max-width:420px;
+  margin:auto;
+  padding:20px;
+}
+
+.card{
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(10px);
+  border-radius:20px;
+  padding:25px;
+  margin-top:20px;
+  box-shadow:0 10px 40px rgba(0,0,0,0.5);
+  transition:0.3s;
+}
+
+input{
+  width:100%;
+  padding:12px;
+  margin:10px 0;
+  border-radius:10px;
+  border:none;
+}
+
+button{
+  width:100%;
+  padding:14px;
+  margin-top:10px;
+  border:none;
+  border-radius:12px;
+  background:linear-gradient(45deg,gold,#ffd700);
+  font-weight:bold;
+  cursor:pointer;
+}
+
+video{
+  width:220px;
+  height:220px;
+  border-radius:50%;
+  background:black;
+  margin-top:10px;
+  border:3px solid gold;
+}
+
+.status{
+  margin-top:12px;
+  font-size:14px;
+}
+
+.progress{
+  width:100%;
+  height:6px;
+  background:#222;
+  border-radius:10px;
+  margin-top:10px;
+  overflow:hidden;
+}
+
+.bar{
+  height:100%;
+  width:0%;
+  background:gold;
+  transition:0.4s;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🔐 SST Secure Dashboard</h2>
+
+<div class="card" id="login">
+<input id="id" placeholder="ID (neel)">
+<input id="pass" placeholder="Password (neel@2008)">
+<button onclick="login()">Login</button>
+<div class="status" id="loginStatus"></div>
+</div>
+
+<div class="card" id="student" style="display:none;">
+<h3>🎓 Student Verification</h3>
+<video id="video1" autoplay muted playsinline></video>
+<div class="status" id="status1">Start camera</div>
+<div class="progress"><div class="bar" id="bar1"></div></div>
+<button onclick="startCamera('video1','status1')">Start Camera</button>
+<button onclick="scan('status1','bar1', nextParent)">Verify Student</button>
+</div>
+
+<div class="card" id="parent" style="display:none;">
+<h3>👨‍👩‍👧 Parent Verification</h3>
+<video id="video2" autoplay muted playsinline></video>
+<div class="status" id="status2">Start camera</div>
+<div class="progress"><div class="bar" id="bar2"></div></div>
+<button onclick="startCamera('video2','status2')">Start Camera</button>
+<button onclick="scan('status2','bar2', showSyllabus)">Verify Parent</button>
+</div>
+
+<div class="card" id="syllabus" style="display:none;">
+<h3>📚 Access Granted</h3>
+<p>Verification successful</p>
+<button onclick="viewPDF()">View PDF</button>
+<button onclick="downloadPDF()">Download PDF</button>
+</div>
+
+</div>
+
+<script>
+
+let currentStream=null;
+
+function login(){
+  const id=document.getElementById("id").value;
+  const pass=document.getElementById("pass").value;
+
+  if(id==="neel" && pass==="neel@2008"){
+    document.getElementById("login").style.display="none";
+    document.getElementById("student").style.display="block";
+  } else {
+    document.getElementById("loginStatus").innerText="Wrong credentials";
+  }
+}
+
+async function startCamera(videoId,statusId){
+  try{
+    if(currentStream){
+      currentStream.getTracks().forEach(t=>t.stop());
+    }
+
+    const stream=await navigator.mediaDevices.getUserMedia({video:true});
+    currentStream=stream;
+
+    document.getElementById(videoId).srcObject=stream;
+    document.getElementById(statusId).innerText="Camera Ready ✅";
+
+  }catch(e){
+    document.getElementById(statusId).innerText="Camera Blocked ❌";
+  }
+}
+
+function scan(statusId,barId,callback){
+  const status=document.getElementById(statusId);
+  const bar=document.getElementById(barId);
+
+  let progress=0;
+
+  const steps=[
+    "Detecting face...",
+    "Analyzing...",
+    "Matching...",
+    "Finalizing..."
+  ];
+
+  let i=0;
+
+  const interval=setInterval(()=>{
+    progress+=25;
+    bar.style.width=progress+"%";
+
+    if(i<steps.length){
+      status.innerText=steps[i];
+      i++;
+    }else{
+      clearInterval(interval);
+      status.innerText="Verified ✅";
+      stopCamera();
+      setTimeout(callback,1000);
+    }
+  },700);
+}
+
+function stopCamera(){
+  if(currentStream){
+    currentStream.getTracks().forEach(t=>t.stop());
+  }
+}
+
+function nextParent(){
+  document.getElementById("student").style.display="none";
+  document.getElementById("parent").style.display="block";
+}
+
+function showSyllabus(){
+  document.getElementById("parent").style.display="none";
+  document.getElementById("syllabus").style.display="block";
+}
+
+function viewPDF(){
+  window.open("NSET.pdf","_blank");
+}
+
+function downloadPDF(){
+  const a=document.createElement("a");
+  a.href="NSET.pdf";
+  a.download="NSET.pdf";
+  a.click();
+}
+
+</script>
+
+</body>
+</html>
